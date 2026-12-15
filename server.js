@@ -16,6 +16,20 @@ function saveUser(user) {
   fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2));
 }
 
+function findUser(aeroPassUserUuid) {
+  return loadUsers().find(u => u.aeroPassUserUuid === aeroPassUserUuid) || null;
+}
+
+// Lets `change` edit one saved user, then writes the file. Returns null when no saved user has that UUID.
+function updateUser(aeroPassUserUuid, change) {
+  const users = loadUsers();
+  const user  = users.find(u => u.aeroPassUserUuid === aeroPassUserUuid);
+  if (!user) return null;
+  change(user);
+  fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2));
+  return user;
+}
+
 const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -121,12 +135,19 @@ function redactCreds(obj) {
 }
 
 // Hides server-side access tokens (Aerosync, Aeropay, Dwolla) from the debug panel,
-// so a screen-shared demo never shows a working token. Widget tokens are not touched:
-// the browser needs those to launch the widget.
+// so a screen-shared demo never shows a working token.
 const ACCESS_TOKEN_KEYS = new Set(['token','access_token','refresh_token']);
 function redactTokens(obj) {
   if (!obj || typeof obj !== 'object') return obj;
   return Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, ACCESS_TOKEN_KEYS.has(k) ? '[hidden — server-side only]' : v]));
+}
+
+// A widget token carries a secret for its connection and works for 30 minutes. The browser
+// still gets the real token, because it launches the widget with it. The debug panel shows
+// only the start of the token, so a screen-share or a screenshot never shows a working one.
+function maskWidgetToken(data) {
+  if (!data || typeof data.token !== 'string') return data;
+  return { ...data, token: `${data.token.slice(0, 12)}… [masked in the log]` };
 }
 
 // ── List saved users ──────────────────────────────────────────────────────────
@@ -187,18 +208,54 @@ app.post('/api/user', async (req, res) => {
   }
 });
 
+// ── Save a linked connection on the user ──────────────────────────────────────
+// Aerosync's docs, step 1: store the connectionId from onSuccess with your user.
+// The reconnect check on the token route below only accepts connections saved here.
+// This demo takes the ID from the browser's onSuccess. A production app should take it
+// from Aerosync's server-side connect.success event, which the docs call the authoritative result.
+app.post('/api/user/:uuid/connections', (req, res) => {
+  const { uuid } = req.params;
+  const connectionId = req.body?.connectionId;
+  if (!ID_PATTERN.test(uuid || '')) return res.status(400).json({ error: 'Invalid aeroPassUserUuid' });
+  if (!ID_PATTERN.test(connectionId || '')) return res.status(400).json({ error: 'Invalid connectionId' });
+  const user = updateUser(uuid, u => {
+    u.connections = Array.isArray(u.connections) ? u.connections : [];
+    if (!u.connections.includes(connectionId)) u.connections.push(connectionId);
+  });
+  if (!user) return res.status(404).json({ error: 'No saved user has that aeroPassUserUuid' });
+  const debugLog = [{ service: 'App', label: 'Save connectionId on the user', request: { method: 'POST', url: `/api/user/${uuid}/connections`, body: { connectionId } }, response: { status: 200, body: { connections: user.connections } } }];
+  res.json({ connections: user.connections, _debug: debugLog });
+});
+
 // ── AeroSync: get widget token ────────────────────────────────────────────────
+// One route for every widget launch: a new link, the MFA relaunch, and a reconnect.
+// A reconnect adds reconnectAttempt: true and the connectionId to restore. Aerosync keeps
+// that connectionId, so the app's records stay valid.
 app.post('/api/aerosync/token', async (req, res) => {
   try {
-    const { aeroPassUserUuid } = req.body;
-    const debugLog   = [];
+    const { aeroPassUserUuid, connectionId } = req.body;
+    const isReconnect = req.body.reconnectAttempt === true;
+    const debugLog    = [];
+    if (isReconnect) {
+      // Only reconnect a connection this app saved for this user. Check this yourself before
+      // you ask Aerosync for the token. This demo has no login, so it trusts the
+      // aeroPassUserUuid the browser sends; a real app takes the user from its signed-in session.
+      const user  = ID_PATTERN.test(aeroPassUserUuid || '') ? findUser(aeroPassUserUuid) : null;
+      const owned = ID_PATTERN.test(connectionId || '') && !!user && (user.connections || []).includes(connectionId);
+      if (!owned) {
+        const error = 'This connection is not saved for this user, so the app will not reconnect it.';
+        debugLog.push({ service: 'App', label: 'Reconnect refused: not this user\'s connection', request: { aeroPassUserUuid, connectionId }, response: { status: 403, body: { error } } });
+        return res.status(403).json({ error, _debug: debugLog });
+      }
+    }
     const url        = `${AEROSYNC_BASE}/v2/token_widget`;
     const reqHeaders = { 'Content-Type': 'application/json', 'x-api-key': process.env.AEROSYNC_API_KEY };
     const reqBody    = { apiKey: process.env.AEROSYNC_API_KEY, apiSecret: process.env.AEROSYNC_API_SECRET, aeroPassUserUuid };
+    if (isReconnect) Object.assign(reqBody, { reconnectAttempt: true, connectionId });
     const response   = await fetch(url, { method: 'POST', headers: reqHeaders, body: JSON.stringify(reqBody) });
     const data       = await response.json();
-    debugLog.push({ service: 'AeroSync', label: 'POST Widget Token', request: { method: 'POST', url, headers: redactCreds(reqHeaders), body: redactCreds(reqBody) }, response: { status: response.status, body: data } });
-    res.json({ ...data, _debug: debugLog });
+    debugLog.push({ service: 'AeroSync', label: isReconnect ? 'POST Widget Token · reconnect' : 'POST Widget Token', request: { method: 'POST', url, headers: redactCreds(reqHeaders), body: redactCreds(reqBody) }, response: { status: response.status, body: maskWidgetToken(data) } });
+    res.status(response.ok ? 200 : response.status).json({ ...data, _debug: debugLog });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

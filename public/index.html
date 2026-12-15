@@ -43,6 +43,7 @@
     .svc-aeropay { background: #1d4ed8; color: #bfdbfe; }
     .svc-aerosync { background: #6d28d9; color: #ddd6fe; }
     .svc-dwolla { background: #b45309; color: #fde68a; }
+    .svc-app { background: #334155; color: #e2e8f0; }
     .status-badge { font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: 3px; flex-shrink: 0; }
     .status-ok { background: #14532d; color: #4ade80; }
     .status-err { background: #7f1d1d; color: #f87171; }
@@ -276,6 +277,16 @@
     .mfa-overlay.show { display: block; }
     #aerosync-mfa-widget { width: 100%; height: 100%; overflow: hidden; }
     .mfa-overlay iframe { width: 100% !important; height: calc(100% - 58px) !important; min-height: 0 !important; margin-top: 58px; }
+    #aerosync-rc-widget { width: 100%; height: 100%; overflow: hidden; }
+    .mfa-overlay:focus { outline: none; }
+
+    /* ── Reconnect: an expired connection on the phone ── */
+    .mfa-banner.is-warn { border-color: #fcd34d; }
+    .mfa-banner.is-warn .mfa-banner-icon { background: #fef3c7; color: #92400e; }
+    .balance-card.is-expired .bc-amount { color: #6b7280; }           /* greyed, still 4.8:1 on white */
+    .bc-expired { color: #92400e; font-weight: 700; }                  /* 7:1 on white */
+    .btn-claim.is-locked { font-size: 13px; }
+    .btn-claim.is-locked:disabled { opacity: 1; background: rgba(255,255,255,0.85); color: #374151; }
 
     /* ── Sandbox test guide (top strip) ── */
     .test-guide { max-width: 1440px; margin: 14px auto 0; padding: 0 20px; }
@@ -287,7 +298,32 @@
     .tg-summary { flex: 1; font-size: 12px; color: #6b7280; display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .tg-toggle { font-size: 12px; font-weight: 600; color: #302b63; background: #f5f4fb; border: 1px solid #e0def0; border-radius: 8px; padding: 6px 14px; min-height: 32px; cursor: pointer; flex-shrink: 0; }
     .tg-toggle:hover { background: #ebe9f7; }
-    .tg-body { display: grid; grid-template-columns: 1.15fr 1fr 1fr; border-top: none; border-radius: 0 0 12px 12px; }
+    .tg-body { display: grid; grid-template-columns: 1.15fr 2fr; border-top: none; border-radius: 0 0 12px 12px; }
+    /* Tabs: the test logins column stays put; the two tests share the rest */
+    .tg-tabbed { min-width: 0; border-left: 1px solid #f1f3f5; display: flex; flex-direction: column; }
+    .tg-tabs { display: flex; gap: 4px; padding: 4px 12px 0; border-bottom: 1px solid #f1f3f5; }
+    .tg-tab { font-size: 11px; font-weight: 600; color: #6b7280; background: none; border: none; border-bottom: 2px solid transparent; padding: 6px 8px 7px; min-height: 32px; cursor: pointer; margin-bottom: -1px; }
+    .tg-tab:hover { color: #302b63; }
+    .tg-tab[aria-selected="true"] { color: #302b63; border-bottom-color: #6d28d9; }
+    .tg-tab:focus-visible { outline: 2px solid #6d28d9; outline-offset: -2px; border-radius: 4px; }
+    .tg-panel { display: grid; grid-template-columns: 1fr 1fr; flex: 1; }
+    .tg-panel[hidden] { display: none; }
+    /* Reconnect tab controls */
+    .rc-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 2px 16px; font-size: 11px; color: #374151; }
+    .rc-switch { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; cursor: pointer; min-height: 28px; }
+    .rc-switch input { appearance: none; -webkit-appearance: none; width: 28px; height: 16px; background: #6b7280; border-radius: 8px; position: relative; cursor: pointer; transition: background .15s; flex-shrink: 0; margin: 0; }
+    .rc-switch input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: white; transition: left .15s; }
+    .rc-switch input:checked { background: #d97706; }
+    .rc-switch input:checked::after { left: 14px; }
+    .rc-switch input:disabled { opacity: .45; cursor: not-allowed; }
+    .rc-switch input:focus-visible, .rc-controls select:focus-visible { outline: 2px solid #6d28d9; outline-offset: 2px; }
+    .rc-controls select { font-size: 11px; padding: 3px 6px; border: 1px solid #d1d5db; border-radius: 6px; background: white; color: #111; min-height: 28px; }
+    .rc-controls select:disabled { color: #6b7280; background: #f9fafb; }
+    .rc-lock-note { font-size: 10px; font-weight: 600; color: #92400e; margin: 0 0 4px 16px; }
+    .rc-lock-note:empty { display: none; }
+    .tg-steps + .mfa-note, .rc-controls + .mfa-note, .rc-lock-note + .mfa-note { margin: 0 0 4px 16px; }
+    .job-chip.expired   { background: #fef3c7; color: #92400e; }
+    .job-chip.connected { background: #dcfce7; color: #166534; }
     .test-guide.collapsed .tg-body { display: none; }
     .tg-col { padding: 8px 16px 10px; min-width: 0; }
     .tg-col + .tg-col { border-left: 1px solid #f1f3f5; }
@@ -326,9 +362,10 @@
     /* Small screens: the Dev Panel opens as a drawer from a floating button, so a demo on a small laptop keeps the job timeline */
     @media (max-width: 1200px) {
       .dev-toggle { display: block; position: fixed; right: 16px; bottom: 16px; z-index: 200; background: #302b63; color: white; border: none; border-radius: 20px; padding: 10px 16px; min-height: 44px; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
-      .tg-body { grid-template-columns: 1fr 1fr; }
-      .tg-col:last-child { grid-column: 1 / -1; border-left: none; border-top: 1px solid #f1f3f5; }
-      .tg-col:last-child .mfa-timeline { height: 64px; }
+      .tg-body { grid-template-columns: 1fr 1.3fr; }
+      .tg-panel { grid-template-columns: 1fr; }
+      .tg-panel .tg-col + .tg-col { border-left: none; border-top: 1px solid #f1f3f5; }
+      .tg-panel .mfa-timeline { height: 64px; }
       body.dev-open .dev-panel { display: block; position: fixed; top: 16px; right: 16px; bottom: 72px; width: 380px; max-width: calc(100vw - 32px); max-height: none; z-index: 150; box-shadow: 0 12px 40px rgba(0,0,0,0.25); }
     }
   </style>
@@ -373,9 +410,17 @@
       </table>
     </div>
 
-    <!-- Column 2: MFA on a data job: steps, job buttons, live status -->
+    <!-- Columns 2 and 3: one tab per test. The MFA and reconnect tests never run at the same time. -->
+    <div class="tg-tabbed">
+    <div class="tg-tabs" role="tablist" aria-label="Sandbox tests">
+      <button class="tg-tab" role="tab" id="tab-mfa" aria-selected="true" aria-controls="panel-mfa" tabindex="0">MFA on a data job</button>
+      <button class="tg-tab" role="tab" id="tab-rc" aria-selected="false" aria-controls="panel-rc" tabindex="-1">Reconnect a bank</button>
+    </div>
+
+    <div class="tg-panel" role="tabpanel" id="panel-mfa" aria-labelledby="tab-mfa">
+    <!-- MFA: steps, job buttons, live status -->
     <div class="tg-col">
-      <div class="tg-label">MFA on a data job</div>
+      <div class="tg-label">Steps</div>
       <ol class="tg-steps">
         <li>Link Aerobank with <code>sync</code> / <code>mfa_trigger</code>. The app starts a data job on its own.</li>
         <li>Or start one yourself:</li>
@@ -397,18 +442,55 @@
           <span class="trigger-spinner"></span>
         </button>
       </div>
+      <p class="rc-lock-note" id="mfa-lock-note"></p>
       <ol class="tg-steps" start="3">
         <li>When the job waits on MFA, tap <b>Verify</b> in the phone and answer <code>correct</code>.</li>
       </ol>
       <div id="mfa-status" class="tg-status"><p class="dev-placeholder">No job yet. Link a bank to start.</p></div>
     </div>
 
-    <!-- Column 3: job timeline -->
+    <!-- MFA: job timeline -->
     <div class="tg-col">
       <div class="tg-label">Job timeline</div>
       <ol class="mfa-timeline" id="mfa-timeline" aria-label="Job timeline"><li class="tg-empty">Status changes show up here.</li></ol>
       <p class="mfa-note">In production, Aerosync also sends a <code>pending_mfa</code> webhook. This demo checks the job status every 3 seconds instead.</p>
     </div>
+    </div><!-- /panel-mfa -->
+
+    <div class="tg-panel" role="tabpanel" id="panel-rc" aria-labelledby="tab-rc" hidden>
+    <!-- Reconnect: steps, simulate switch, status card -->
+    <div class="tg-col">
+      <div class="tg-label">Steps</div>
+      <ol class="tg-steps">
+        <li>Link Aerobank with <code>sync</code> / <code>no_mfa</code>.</li>
+        <li>Turn on the simulated expiry and pick a reason:</li>
+      </ol>
+      <div class="rc-controls">
+        <label class="rc-switch"><input type="checkbox" role="switch" id="rc-sim" disabled> Simulate an expired connection</label>
+        <label for="rc-reason">Reason</label>
+        <select id="rc-reason" disabled>
+          <option value="auth_expired">Login expired</option>
+          <option value="account_closed">Account closed</option>
+          <option value="provider_error">Bank not responding</option>
+        </select>
+      </div>
+      <p class="rc-lock-note" id="rc-lock-note"></p>
+      <p class="mfa-note">Sandbox banks never expire, so this demo fakes the status. Aerosync still reports CONNECTED. The API log shows its real answer.</p>
+      <ol class="tg-steps" start="3">
+        <li>Tap <b>Reconnect</b> in the phone. In the widget: tap Continue, sign in with code <code>0000</code> if asked, log in with <code>sync</code> / <code>no_mfa</code>, tick the one account shown, and tap Continue.</li>
+        <li>Read the result:</li>
+      </ol>
+      <div id="rc-status" class="tg-status"><p class="dev-placeholder">No connection yet. Link a bank to start.</p></div>
+    </div>
+
+    <!-- Reconnect: timeline -->
+    <div class="tg-col">
+      <div class="tg-label">Reconnect timeline</div>
+      <ol class="mfa-timeline" id="rc-timeline" aria-label="Reconnect timeline"><li class="tg-empty">Reconnect steps show up here.</li></ol>
+      <p class="mfa-note">In production, read <code>connectionStatus</code> from <code>GET /v2/accounts/{connectionId}</code> before you use a connection.</p>
+    </div>
+    </div><!-- /panel-rc -->
+    </div><!-- /tg-tabbed -->
 
   </div>
 </section>
@@ -515,7 +597,7 @@
               </div>
               <div class="connect-card">
                 <div class="connect-card-title">🏦 Secure bank connection</div>
-                <div class="connect-card-desc">Log in to your bank through AeroSync, our trusted open banking partner. We only request read access to verify your account details.</div>
+                <div class="connect-card-desc">Log in to your bank through Aerosync, our trusted open banking partner. We only request read access to verify your account details.</div>
               </div>
               <button class="btn-primary" id="openWidgetBtn" onclick="openWidget()">Connect Bank Account</button>
             </div>
@@ -534,8 +616,8 @@
             <div class="home-greeting" id="home-greeting">Good morning,</div>
             <div class="home-name" id="home-name">—</div>
           </div>
-          <div class="balance-card">
-            <div class="bc-label">Available Balance</div>
+          <div class="balance-card" id="balance-card">
+            <div class="bc-label" id="bc-label">Available Balance</div>
             <div class="bc-amount" id="bc-amount"><span class="skeleton" style="width:120px;height:32px;">&nbsp;</span></div>
             <div class="bc-bank" id="bc-bank">Loading…</div>
             <div class="bc-meta">
@@ -545,6 +627,7 @@
           </div>
           <div class="home-body">
             <div class="mfa-banner" id="mfa-banner" role="status" aria-live="polite"></div>
+            <div class="mfa-banner" id="rc-banner" role="status" aria-live="polite"></div>
             <div class="payout-card" id="payout-card">
               <div class="pc-badge">Payout Available</div>
               <div class="pc-amount">$400.00</div>
@@ -583,6 +666,11 @@
       <!-- MFA widget overlay: the widget relaunched with handleMFA for a job waiting on MFA -->
       <div class="mfa-overlay" id="mfa-overlay" role="dialog" aria-modal="true" aria-label="Verify with your bank">
         <div id="aerosync-mfa-widget"></div>
+      </div>
+
+      <!-- Reconnect widget overlay: the widget opened with a reconnect token for an expired connection -->
+      <div class="mfa-overlay" id="rc-overlay" role="dialog" aria-modal="true" aria-label="Reconnect your bank" tabindex="-1">
+        <div id="aerosync-rc-widget"></div>
       </div>
     </div><!-- /phone-frame -->
   </div><!-- /phone-wrapper -->
@@ -736,8 +824,9 @@
     document.getElementById('firstName').value = first;
     document.getElementById('lastName').value  = last;
     document.getElementById('email').value     = `${first.toLowerCase()}.${last.toLowerCase()}+${rndDigits(4)}@example.com`;
+    // 555-0100 to 555-0199 are reserved for fiction, so the autofill never texts a real person
     const area = (Math.floor(Math.random()*8)+2) + rndDigits(2);
-    document.getElementById('phone').value = `+1${area}${rndDigits(7)}`;
+    document.getElementById('phone').value = `+1${area}55501${rndDigits(2)}`;
 
     try {
       const res  = await fetch('/api/users');
@@ -770,19 +859,24 @@
     entries.forEach(entry => {
       const el = document.createElement('div');
       el.className = 'debug-entry';
-      const svcClass = { Aeropay:'svc-aeropay', AeroSync:'svc-aerosync', Dwolla:'svc-dwolla' }[entry.service] || 'svc-aeropay';
+      const svcClass = { Aeropay:'svc-aeropay', AeroSync:'svc-aerosync', Dwolla:'svc-dwolla', App:'svc-app' }[entry.service] || 'svc-aeropay';
       const status   = entry.response?.status;
       const statusHtml = status ? `<span class="status-badge ${status < 300 ? 'status-ok' : 'status-err'}">${status}</span>` : '';
       const reqHtml  = entry.request
-        ? `<details><summary><span class="summary-label">Request</span><button class="copy-btn" onclick="event.stopPropagation();copyText(this)">Copy</button></summary><pre class="debug-pre">${JSON.stringify(entry.request, null, 2)}</pre></details>`
+        ? `<details><summary><span class="summary-label">Request</span><button class="copy-btn" onclick="event.stopPropagation();copyText(this)">Copy</button></summary><pre class="debug-pre">${escapeHtml(JSON.stringify(entry.request, null, 2))}</pre></details>`
         : `<div class="debug-cached">Token from cache — no new request</div>`;
       const respBody = entry.response?.body ?? entry.response;
-      const respHtml = `<details><summary><span class="summary-label">Response</span><button class="copy-btn" onclick="event.stopPropagation();copyText(this)">Copy</button></summary><pre class="debug-pre">${JSON.stringify(respBody, null, 2)}</pre></details>`;
-      el.innerHTML = `<div class="debug-entry-header"><span class="svc-badge ${svcClass}">${entry.service}</span><span class="debug-entry-label">${entry.label}</span>${statusHtml}<span class="debug-entry-chevron">▶</span></div><div class="debug-entry-body">${reqHtml}${respHtml}</div>`;
+      const respHtml = `<details><summary><span class="summary-label">Response</span><button class="copy-btn" onclick="event.stopPropagation();copyText(this)">Copy</button></summary><pre class="debug-pre">${escapeHtml(JSON.stringify(respBody, null, 2))}</pre></details>`;
+      el.innerHTML = `<div class="debug-entry-header"><span class="svc-badge ${svcClass}">${escapeHtml(entry.service)}</span><span class="debug-entry-label">${escapeHtml(entry.label)}</span>${statusHtml}<span class="debug-entry-chevron">▶</span></div><div class="debug-entry-body">${reqHtml}${respHtml}</div>`;
       el.querySelector('.debug-entry-header').addEventListener('click', () => el.classList.toggle('open'));
       container.appendChild(el);
     });
     container.scrollTop = container.scrollHeight;
+  }
+  // In an onSuccess payload, user_password is a secret paired with the connection. Keep it out of the log.
+  function hideSecretFields(p) {
+    if (!p || typeof p !== 'object' || !('user_password' in p)) return p;
+    return { ...p, user_password: '[hidden in the log]' };
   }
   function clearDebugLog() {
     document.getElementById('debug-log').innerHTML = '<p class="debug-empty">No API calls yet.</p>';
@@ -851,6 +945,7 @@
       document.getElementById('link-pre-content').style.display = 'none';
       showMsg('link-msg', '', 'info');
       document.getElementById('screen-link').classList.add('widget-active');
+      let linked = false;   // this widget's own result; state.connectionId may hold an earlier bank
       const widget = initAeroSyncWidget({
         token: data.token, aeroPassUserUuid: state.aeroPassUserUuid,
         configurationId: CONFIGURATION_ID,
@@ -858,7 +953,7 @@
         onLoad:    () => {},
         onSuccess: async (event) => {
           const parsed = typeof event === 'string' ? JSON.parse(event) : event;
-          logDebug([{ service:'AeroSync', label:'Widget onSuccess payload', request:{ callback:'onSuccess' }, response:{ body: parsed } }]);
+          logDebug([{ service:'AeroSync', label:'Widget onSuccess payload', request:{ callback:'onSuccess' }, response:{ body: hideSecretFields(parsed) } }]);
           // Single-account: user_password (observed) or connectionId (documented). Multi-account: accounts[] (docs) or linkedAccounts[].
           const first = (parsed.accounts || parsed.linkedAccounts || [])[0] || {};
           state.connectionId = parsed.user_password || parsed.connectionId || first.connectionId;
@@ -868,10 +963,11 @@
             btn.disabled = false;
             return;
           }
+          linked = true;
           showMsg('link-msg', 'Bank connected! Setting up your account…', 'success');
           await onBankLinked();
         },
-        onClose: () => { document.getElementById('screen-link').classList.remove('widget-active'); if (!state.connectionId) { document.getElementById('link-pre-content').style.display = ''; showMsg('link-msg', 'Widget closed. Tap the button to try again.', 'info'); btn.disabled = false; } },
+        onClose: () => { document.getElementById('screen-link').classList.remove('widget-active'); if (!linked) { document.getElementById('link-pre-content').style.display = ''; showMsg('link-msg', 'Widget closed. Tap the button to try again.', 'info'); btn.disabled = false; } },
         onError: (err) => { showMsg('link-msg', 'Widget error: ' + JSON.stringify(err), 'error'); btn.disabled = false; },
         onEvent: (e) => console.log('AeroSync event:', e),
       });
@@ -884,7 +980,21 @@
   }
 
   // ── After bank link ───────────────────────────────────────────────────────
+  // Aerosync's docs, step 1: store the connectionId with your user. The reconnect demo
+  // reconnects only connections saved this way. A failed save doesn't stop the link flow.
+  async function saveConnection(connectionId) {
+    try {
+      const res  = await fetch(`/api/user/${encodeURIComponent(state.aeroPassUserUuid)}/connections`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ connectionId }) });
+      const data = await res.json();
+      if (data._debug) logDebug(data._debug);
+      if (!res.ok) console.warn('Could not save the connectionId:', data.error);
+    } catch (err) {
+      console.warn('Could not save the connectionId:', err.message);
+    }
+  }
+
   async function onBankLinked() {
+    await saveConnection(state.connectionId);
     try {
       const res  = await fetch(`/api/aerosync/account/${state.connectionId}`);
       const data = await res.json();
@@ -898,8 +1008,10 @@
       const fsRes  = await fetch('/api/dwolla/funding-source', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ customerId:state.customerId, routingNumber:state.routingNumber, accountNumber:state.accountNumber, bankAccountType:state.bankAccountType, name:`${state.bankName} Account` }) });
       const fsData = await fsRes.json();
       if (fsData._debug) logDebug(fsData._debug);
-      if (!fsRes.ok) throw new Error(fsData._embedded?.errors?.[0]?.message || JSON.stringify(fsData));
-      state.fundingSourceLocation = fsData.location;
+      // Linking the same bank account again: Dwolla already has it, and says where. Reuse that one.
+      const existingFs = fsRes.status === 400 && fsData.code === 'DuplicateResource' ? fsData._links?.about?.href : null;
+      if (!fsRes.ok && !existingFs) throw new Error(fsData._embedded?.errors?.[0]?.message || fsData.message || JSON.stringify(fsData));
+      state.fundingSourceLocation = existingFs || fsData.location;
 
       const masterRes  = await fetch('/api/dwolla/master');
       const masterData = await masterRes.json();
@@ -914,6 +1026,7 @@
       setDev('dev-account', devRow('Bank', state.bankName) + devRow('Type', data.accountType) + devRow('Routing', data.routingNumber || data.routing_number) + devRow('Account #', data.accountNumber || data.account_number) + devRow('Display', data.accountNumberDisplay || data.maskedAccountNumber) + devRow('Status', data.connectionStatus) + devRow('Funding source', fsData.fundingSourceId));
 
       navTo('screen-home');
+      resetReconnect(data.connectionStatus, data.failureReason);   // a new link clears any simulated expiry
 
       // New link: drop any job still running for a previous connection, reset the MFA card
       cancelActiveJob();
@@ -1385,7 +1498,7 @@
 
   // Runs one job and puts its results where they belong (phone + Dev Panel).
   async function runJobAndRender(type, retryFn) {
-    if (!state.connectionId || jobRun.active) return { status: 'busy' };
+    if (!state.connectionId || jobRun.active || reconn.sim) return { status: 'busy' };   // no data jobs on an expired connection
     jobRun.retry = retryFn || (() => runJobAndRender(type));
     if (type === 'identity') setDev('dev-identity', '<p class="dev-placeholder">Running identity job…</p>');
     if (type === 'balance')  setDev('dev-balance',  '<p class="dev-placeholder">Running balance refresh job…</p>');
@@ -1443,7 +1556,7 @@
   }
 
   function setJobButtonsDisabled(disabled) {
-    const ready = !!state.connectionId;
+    const ready = !!state.connectionId && !reconn.sim;   // locked while the simulated expiry is on
     JOB_BUTTON_IDS.forEach(id => {
       const btn = document.getElementById(id);
       if (btn) btn.disabled = disabled || !ready;
@@ -1451,6 +1564,7 @@
     document.querySelectorAll('.mfa-run-grid .trigger-btn').forEach(b => {
       b.classList.toggle('running', disabled && jobRun.active?.type === b.dataset.type);
     });
+    renderReconnectControls();
   }
 
   // ── MFA widget relaunch ───────────────────────────────────────────────────
@@ -1480,7 +1594,7 @@
         onSuccess: (event) => {
           let parsed = event;
           try { parsed = typeof event === 'string' ? JSON.parse(event) : event; } catch {}
-          logDebug([{ service: 'AeroSync', label: 'MFA widget onSuccess payload', request: { callback: 'onSuccess', handleMFA: true, jobId: run.jobId }, response: { body: parsed } }]);
+          logDebug([{ service: 'AeroSync', label: 'MFA widget onSuccess payload', request: { callback: 'onSuccess', handleMFA: true, jobId: run.jobId }, response: { body: hideSecretFields(parsed) } }]);
           if (jobRun.active !== run) return;
           run.answered = true;
           addTimeline('MFA answered (widget onSuccess)');
@@ -1527,6 +1641,7 @@
     clearTimeout(mfaBannerHideTimer);
     mfaBannerMode = mode;
     if (mode === 'hidden') { el.className = 'mfa-banner'; el.innerHTML = ''; return; }
+    if (rcBannerMode === 'done') setReconnectBanner('hidden');   // one banner at a time
     const M = {
       waiting:      { icon: '🔐', title: "Confirm it's you", body: `${bank} needs a quick check before we can finish setting up your account.`, btn: `Verify with ${bank}`, action: openMfaWidget },
       opening:      { icon: '🔐', title: "Confirm it's you", body: `${bank} needs a quick check before we can finish setting up your account.`, btn: 'Opening…', disabled: true },
@@ -1589,8 +1704,12 @@
   // One-line status in the guide's header, so the MFA state stays visible when the guide is collapsed
   function renderTgSummary() {
     const el  = document.getElementById('tg-summary');
+    if (reconn.sim) {
+      el.innerHTML = `<span class="job-chip expired">expired</span><span>Reconnect · simulated expiry on · ${escapeHtml(RC_REASONS[reconn.sim.reason].label)}</span>`;
+      return;
+    }
     const run = jobRun.last;
-    if (!run) { el.textContent = 'Test logins and the MFA test'; return; }
+    if (!run) { el.textContent = 'Test logins, the MFA test and the reconnect test'; return; }
     let text = `${JOB_LABELS[run.type] || run.type} job`;
     if (run === jobRun.active && run.status === 'pending_mfa' && run.mfaSince) {
       text += ` · waiting ${fmtClock(Date.now() - run.mfaSince)} · expires in ${fmtClock(MFA_TIMEOUT_MS - (Date.now() - run.mfaSince))}`;
@@ -1609,6 +1728,394 @@
   }
   function startMfaTimer() { stopMfaTimer(); jobRun.timerId = setInterval(updateMfaTimer, 1000); updateMfaTimer(); }
   function stopMfaTimer()  { clearInterval(jobRun.timerId); jobRun.timerId = null; updateMfaTimer(); }
+
+  // ══ Reconnect demo ════════════════════════════════════════════════════════
+  // Sandbox banks never expire, so the demo fakes an expired connection, in the browser only.
+  // Nothing fake goes to the server, and the API log shows only real answers. The reconnect
+  // itself is real: a widget token with reconnectAttempt + connectionId, the widget in reconnect
+  // mode, then GET /v2/accounts/{connectionId} to confirm the connection works again.
+  const RC_REASONS = {
+    auth_expired:   { label: 'Login expired',       banner: 'expired' },
+    account_closed: { label: 'Account closed',      banner: 'account_closed' },
+    provider_error: { label: 'Bank not responding', banner: 'provider_error' },
+  };
+  const RC_ID_PATTERN  = /^[A-Za-z0-9_-]{1,128}$/;
+  const RC_RETRY_MS    = 5000;   // right after a reconnect, Aerosync runs its own data pull, so a new job can get AC-112
+  const RC_MAX_RETRIES = 6;
+  const reconn = {
+    sim: null,          // { connectionId, reason } while the simulated expiry is on
+    busy: false,        // a reconnect or status check is in progress
+    realStatus: null, realReason: null,   // the last connectionStatus and failureReason Aerosync reported
+    last: null,         // the last reconnect: { before, after, field, same }
+    widgetError: null,  // the last widget onError during this reconnect: { code, text }
+    timeline: [],
+  };
+  const shortId = id => id ? `${String(id).slice(0, 8)}…` : '—';
+  const isExpired = () => !!reconn.sim && reconn.sim.connectionId === state.connectionId;
+
+  // ── Turn the simulation on or off, or change its reason ──
+  function setSimulatedExpiry(on) {
+    if (on) {
+      if (!state.connectionId || jobRun.active || reconn.busy || reconn.sim) { renderReconnectControls(); return; }
+      const reason = document.getElementById('rc-reason').value;
+      reconn.sim  = { connectionId: state.connectionId, reason: RC_REASONS[reason] ? reason : 'auth_expired' };
+      reconn.last = null;
+      setMfaBanner('hidden');   // one banner at a time
+      addRcTimeline('Simulated expiry', 'sep');
+      addRcTimeline(`simulated expiry on · ${reconn.sim.reason}`);
+      readRealStatus(reconn.sim.connectionId);   // puts Aerosync's real answer in the API log
+    } else {
+      if (!reconn.sim || reconn.busy) { renderReconnectControls(); return; }
+      reconn.sim = null;
+      addRcTimeline('simulated expiry off');
+    }
+    renderReconnectAll();
+  }
+
+  function setSimReason(reason) {
+    if (!RC_REASONS[reason] || !reconn.sim || reconn.busy) return;
+    reconn.sim.reason = reason;
+    addRcTimeline(`reason changed · ${reason}`);
+    renderReconnectAll();
+  }
+
+  // ── GET /v2/accounts/{connectionId}: the real connectionStatus and failureReason ──
+  async function readRealStatus(connectionId) {
+    try {
+      const res  = await fetch(`/api/aerosync/account/${enc(connectionId)}`);
+      const data = await res.json();
+      if (data._debug) logDebug(data._debug);
+      if (!res.ok || !data.connectionStatus) {
+        const e = data.error;
+        throw new Error(typeof e === 'string' ? e : (e?.message || e?.code || 'no connectionStatus in the answer'));
+      }
+      if (connectionId === state.connectionId) { reconn.realStatus = data.connectionStatus; reconn.realReason = data.failureReason || null; }
+      addRcTimeline(`GET /accounts → ${data.connectionStatus}${data.failureReason ? ` · ${data.failureReason}` : ''}`);
+      renderRcStatus();
+      return data;
+    } catch (err) {
+      addRcTimeline(`GET /accounts failed: ${err.message}`);
+      return null;
+    }
+  }
+
+  // ── Open the widget in reconnect mode ──
+  async function openReconnectWidget() {
+    if (reconn.busy || !isExpired()) return;
+    const expectedId = reconn.sim.connectionId;
+    reconn.busy = true;
+    reconn.widgetError = null;
+    renderReconnectControls();
+    setReconnectBanner('opening');
+    addRcTimeline('Reconnect', 'sep');
+    try {
+      // Step 2 of Aerosync's reconnect docs: a widget token with reconnectAttempt and the saved connectionId
+      const res  = await fetch('/api/aerosync/token', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ aeroPassUserUuid: state.aeroPassUserUuid, reconnectAttempt: true, connectionId: expectedId }) });
+      const data = await res.json();
+      if (data._debug) logDebug(data._debug);
+      if (res.status === 403) throw new Error('refused by the app: this connection is not saved for this user');
+      if (!res.ok || !data.token) throw new Error(typeof data.error === 'string' ? data.error : `no widget token (HTTP ${res.status})`);
+      if (!isExpired() || reconn.sim.connectionId !== expectedId) { reconn.busy = false; renderReconnectAll(); return; }   // a new bank was linked meanwhile
+      addRcTimeline(`token requested · reconnectAttempt: true · connectionId ${shortId(expectedId)}`);
+
+      const overlay = document.getElementById('rc-overlay');
+      document.getElementById('aerosync-rc-widget').innerHTML = '';
+      overlay.classList.add('show');
+      let succeeded = false;
+      const widget = initAeroSyncWidget({
+        token: data.token,
+        aeroPassUserUuid: state.aeroPassUserUuid,   // the widget needs the user's ID to start in reconnect mode
+        configurationId: CONFIGURATION_ID,
+        environment: 'sandbox', elementId: 'aerosync-rc-widget', iframeTitle: 'Reconnect your bank', theme: 'light',
+        style: { bgColor: '#ffffff', opacity: 1 },
+        onLoad: () => {},
+        onSuccess: (event) => { succeeded = true; onReconnectSuccess(event, expectedId); },
+        onClose: () => {
+          closeReconnectOverlay();
+          if (succeeded) return;
+          reconn.busy = false;
+          const err = reconn.widgetError;
+          if (err?.code === 'AC-155') {
+            addRcTimeline('widget closed after AC-155: the account linked before was not found');
+            setReconnectBanner('not_found');
+          } else if (err && (err.code === 'AC-120' || /expir|session|token/i.test(err.text))) {
+            addRcTimeline('widget closed after a session error');
+            setReconnectBanner('widget_error');
+          } else {
+            addRcTimeline('widget closed before reconnecting');
+            setReconnectBanner('not_finished');
+          }
+          renderReconnectControls();
+        },
+        // The widget shows its own error screen and stays open, so a wrong password is handled there.
+        // The app only remembers the error, and reacts when the widget closes.
+        onError: (err) => {
+          const text = typeof err === 'string' ? err : JSON.stringify(err);
+          const code = (text.match(/AC-\d{3}/) || [])[0] || null;
+          reconn.widgetError = { code, text };
+          logDebug([{ service: 'AeroSync', label: `Reconnect widget onError${code ? ` · ${code}` : ''}`, request: { callback: 'onError', reconnectAttempt: true }, response: { body: err } }]);
+          addRcTimeline(`widget error${code ? ` · ${code}` : ''}: the widget shows its own message`);
+        },
+        onEvent: (e) => console.log('Aerosync reconnect event:', e),
+      });
+      widget.launch();
+      addRcTimeline('widget opened in reconnect mode');
+      setTimeout(() => overlay.focus(), 0);
+    } catch (err) {
+      reconn.busy = false;
+      addRcTimeline(`could not open the widget: ${err.message}`);
+      closeReconnectOverlay();
+      if (isExpired()) setReconnectBanner('open_failed');
+      renderReconnectControls();
+    }
+  }
+
+  // The connection ID from onSuccess. Never user_password: it holds a secret paired with the connection, not its ID.
+  function readReconnectId(p) {
+    if (!p || typeof p !== 'object') return { id: null, field: null };
+    const ok = v => typeof v === 'string' && RC_ID_PATTERN.test(v);
+    if (ok(p.connectionId)) return { id: p.connectionId, field: 'connectionId' };
+    if (ok(p.user_id))      return { id: p.user_id, field: 'user_id' };
+    const a = (p.accounts || p.linkedAccounts || [])[0];
+    if (a && ok(a.connectionId)) return { id: a.connectionId, field: 'accounts[0].connectionId' };
+    return { id: null, field: null };
+  }
+
+  async function onReconnectSuccess(event, expectedId) {
+    let parsed = event;
+    try { parsed = typeof event === 'string' ? JSON.parse(event) : event; } catch {}
+    logDebug([{ service: 'AeroSync', label: 'Reconnect widget onSuccess payload', request: { callback: 'onSuccess', reconnectAttempt: true }, response: { body: hideSecretFields(parsed) } }]);
+    // The SDK removes its own iframe after onSuccess and does not call onClose, so the app closes its overlay here
+    closeReconnectOverlay();
+    if (!isExpired() || reconn.sim.connectionId !== expectedId) { reconn.busy = false; renderReconnectAll(); return; }   // a new bank was linked meanwhile
+    setReconnectBanner('checking');
+
+    const { id, field } = readReconnectId(parsed);
+    const same = id === expectedId;
+    reconn.last = { before: expectedId, after: id, field, same };
+    if (!id) addRcTimeline('onSuccess had no connectionId: the app keeps the saved one');
+    else addRcTimeline(`onSuccess · ${field} ${shortId(id)} ${same ? '✅ same as before' : '⚠️ new connection ID'}`);
+    if (id && !same) {
+      // Aerosync's docs say the ID stays the same. If it ever changes, use and store the new one.
+      state.connectionId = id;
+      reconn.sim.connectionId = id;
+      reconn.realStatus = reconn.realReason = null;   // the status read earlier belongs to the old ID
+      await saveConnection(id);
+    }
+    renderRcStatus();
+    await confirmReconnected(state.connectionId);
+  }
+
+  // Read the real status. CONNECTED: clear the simulation, then refresh balance and recent activity.
+  async function confirmReconnected(connectionId) {
+    const data = await readRealStatus(connectionId);
+    if (connectionId !== state.connectionId || !reconn.sim) { reconn.busy = false; renderReconnectAll(); return; }   // a new bank was linked meanwhile
+    reconn.busy = false;
+    if (!data) { renderReconnectAll(); setReconnectBanner('check_failed'); return; }
+    if (data.connectionStatus === 'CONNECTED') {
+      reconn.sim = null;
+      addRcTimeline('simulated expiry cleared');
+      renderReconnectAll();
+      setReconnectBanner('done');
+      await refreshAfterReconnect(connectionId, data.canFetchBalance);
+      return;
+    }
+    // Aerosync itself says the connection still doesn't work: show its real reason instead of the simulated one
+    reconn.sim.reason = RC_REASONS[data.failureReason] ? data.failureReason : 'auth_expired';
+    addRcTimeline(`Aerosync still reports ${data.connectionStatus}: the phone now shows the real reason`);
+    renderReconnectAll();
+  }
+
+  // "Try again" on "Bank not responding": read the real status again
+  async function recheckStatus() {
+    if (reconn.busy || !isExpired()) return;
+    reconn.busy = true;
+    renderReconnectControls();
+    setReconnectBanner('checking');
+    addRcTimeline('Try again', 'sep');
+    await confirmReconnected(reconn.sim.connectionId);
+  }
+
+  // After a reconnect: balance, then recent activity through the job runner. No new Dwolla funding source,
+  // because the bank account is the same one.
+  async function refreshAfterReconnect(connectionId, canFetchBalance) {
+    await fetchBalance(connectionId, canFetchBalance);
+    const txType = state.selectedConnectionId === connectionId ? 'aeropass_transactions' : 'transactions';
+    for (let i = 0; i <= RC_MAX_RETRIES; i++) {
+      if (connectionId !== state.connectionId || isExpired()) return;
+      const result = await runJobAndRender(txType);
+      if (result.status !== 'conflict') { addRcTimeline(`recent activity refresh: ${result.status}`); return; }
+      if (i === RC_MAX_RETRIES) break;
+      addRcTimeline(`AC-112: Aerosync's own data pull is still running · trying again in ${RC_RETRY_MS / 1000}s`);
+      setTxList('<div class="tx-placeholder">Refreshing recent activity…</div>');
+      await sleep(RC_RETRY_MS);
+    }
+    addRcTimeline('recent activity not refreshed: the connection stayed busy');
+  }
+
+  // "Link a different account" / "Link your account": the normal Link screen, which makes a new connection
+  function linkAgain() {
+    addRcTimeline('user chose to link an account again: a new connection will replace this one');
+    document.getElementById('link-pre-content').style.display = '';
+    document.getElementById('openWidgetBtn').disabled = false;
+    document.getElementById('screen-link').classList.remove('widget-active');
+    document.getElementById('link-msg').innerHTML = '';
+    navTo('screen-link');
+  }
+
+  function closeReconnectOverlay() {
+    const overlay = document.getElementById('rc-overlay');
+    if (!overlay.classList.contains('show')) return;
+    overlay.classList.remove('show');
+    document.getElementById('aerosync-rc-widget').innerHTML = '';
+    setTimeout(() => document.getElementById('rc-banner-btn')?.focus(), 0);   // focus back to the banner button, if there is one
+  }
+
+  // A new link starts clean
+  function resetReconnect(connectionStatus, failureReason) {
+    if (reconn.sim) addRcTimeline('simulated expiry cleared: a new bank was linked');
+    reconn.sim = null; reconn.busy = false; reconn.last = null; reconn.widgetError = null;
+    reconn.realStatus = connectionStatus || null; reconn.realReason = failureReason || null;
+    closeReconnectOverlay();
+    setReconnectBanner('hidden');
+    renderReconnectAll();
+  }
+
+  // ── Phone: balance card, payout lock, banner ──
+  function renderConnectionView() {
+    const expired = isExpired();
+    document.getElementById('balance-card').classList.toggle('is-expired', expired);
+    document.getElementById('bc-label').textContent = expired ? 'Last known balance' : 'Available Balance';
+    const bankEl = document.getElementById('bc-bank');
+    if (expired) bankEl.innerHTML = `${escapeHtml(state.bankName || 'Your bank')} · <span class="bc-expired">Connection expired</span>`;
+    else if (bankEl.querySelector('.bc-expired')) bankEl.textContent = state.bankName || '';
+    const claim = document.getElementById('claimBtn');
+    if (claim && claim.textContent !== 'Processing…') {
+      claim.disabled = expired;
+      claim.classList.toggle('is-locked', expired);
+      claim.textContent = expired ? '🔒 Reconnect your bank to claim this payout' : 'Claim Payout →';
+    }
+  }
+
+  let rcBannerMode = 'hidden';
+  let rcBannerHideTimer = null;
+  let rcRefocus = false;   // the button had focus but was disabled ("Opening…"): focus it again once it is usable
+  function setReconnectBanner(mode) {
+    const el   = document.getElementById('rc-banner');
+    const bank = escapeHtml(state.bankName || 'your bank');
+    clearTimeout(rcBannerHideTimer);
+    rcBannerMode = mode;
+    if (mode === 'hidden') { el.className = 'mfa-banner'; el.innerHTML = ''; return; }
+    const expiredBody = `Your connection to ${bank} expired. Reconnect to keep your balance up to date and claim payouts.`;
+    const M = {
+      expired:        { icon: '🔌', cls: 'is-warn', title: `Reconnect ${bank}`, body: expiredBody, btn: `Reconnect ${bank}`, action: openReconnectWidget },
+      opening:        { icon: '🔌', cls: 'is-warn', title: `Reconnect ${bank}`, body: expiredBody, btn: 'Opening…', disabled: true },
+      not_finished:   { icon: '🔌', cls: 'is-warn', title: `Reconnect ${bank}`, body: "You haven't finished reconnecting yet.", btn: `Reconnect ${bank}`, action: openReconnectWidget },
+      checking:       { icon: '<span class="mfa-spinner" aria-hidden="true"></span>', title: `Checking with ${bank}…`, body: 'This usually takes a few seconds.' },
+      done:           { icon: '✓', cls: 'is-done', title: "You're reconnected", body: `Your ${bank} account is up to date.` },
+      account_closed: { icon: '!', cls: 'is-error', title: `Your ${bank} account is closed`, body: `${bank} says this account is closed. Link a different account to claim payouts.`, btn: 'Link a different account', action: linkAgain },
+      provider_error: { icon: '⏱', cls: 'is-warn', title: `${bank} isn't responding`, body: 'This is usually temporary. Try again in a few minutes.', btn: 'Try again', action: recheckStatus },
+      not_found:      { icon: '!', cls: 'is-error', title: "We couldn't find your account", body: `${bank} didn't show the account you linked before. Link your account again to claim payouts.`, btn: 'Link your account', action: linkAgain },
+      open_failed:    { icon: '!', cls: 'is-error', title: "We couldn't open the reconnect screen", body: 'Check your connection and try again.', btn: 'Try again', action: openReconnectWidget },
+      widget_error:   { icon: '!', cls: 'is-error', title: 'Something went wrong', body: 'Your session may have timed out. Try again.', btn: `Reconnect ${bank}`, action: openReconnectWidget },
+      check_failed:   { icon: '!', cls: 'is-warn', title: "We couldn't check your connection", body: 'Try again in a few minutes.', btn: 'Try again', action: recheckStatus },
+    }[mode];
+    if (!M) return;
+    const hadFocus = document.activeElement?.id === 'rc-banner-btn' || rcRefocus;
+    rcRefocus = false;
+    el.className = `mfa-banner show ${M.cls || ''}`;
+    el.innerHTML = `<div class="mfa-banner-row"><div class="mfa-banner-icon" aria-hidden="true">${M.icon}</div>`
+      + `<div><div class="mfa-banner-title">${M.title}</div><div class="mfa-banner-body">${M.body}</div></div></div>`
+      + (M.btn ? `<button class="mfa-banner-btn" id="rc-banner-btn" ${M.disabled ? 'disabled' : ''}>${M.btn}</button>` : '');
+    if (M.action) document.getElementById('rc-banner-btn').addEventListener('click', M.action);
+    if (hadFocus) {
+      const b = document.getElementById('rc-banner-btn');
+      if (b && !b.disabled) b.focus(); else if (b) rcRefocus = true;
+    }
+    if (mode === 'done') rcBannerHideTimer = setTimeout(() => { if (rcBannerMode === 'done') setReconnectBanner('hidden'); }, 4000);
+  }
+
+  // ── Test guide: Reconnect tab ──
+  function renderReconnectControls() {
+    const sw = document.getElementById('rc-sim');
+    const reason = document.getElementById('rc-reason');
+    let lock = '';
+    if (!state.connectionId) lock = 'Link a bank first.';
+    else if (jobRun.active)  lock = 'Finish the MFA test first.';
+    else if (reconn.busy)    lock = 'Finish the reconnect first.';
+    sw.checked = !!reconn.sim;
+    sw.disabled = !!lock;
+    reason.disabled = !!lock;
+    if (reconn.sim) reason.value = reconn.sim.reason;
+    document.getElementById('rc-lock-note').textContent  = lock;
+    document.getElementById('mfa-lock-note').textContent = reconn.sim ? 'Turn off the simulated expiry first.' : '';
+  }
+
+  function renderRcStatus() {
+    const el = document.getElementById('rc-status');
+    if (!state.connectionId) { el.innerHTML = '<p class="dev-placeholder">No connection yet. Link a bank to start.</p>'; return; }
+    const cid  = state.connectionId;
+    const real = reconn.realStatus
+      ? `<span class="job-chip ${reconn.realStatus === 'CONNECTED' ? 'connected' : 'expired'}">${escapeHtml(reconn.realStatus)}</span>${reconn.realReason ? ` <span style="color:#6b7280">${escapeHtml(reconn.realReason)}</span>` : ''}`
+      : '—';
+    const sim  = reconn.sim
+      ? `<span class="job-chip expired">FAILURE</span> <span style="color:#6b7280">${escapeHtml(reconn.sim.reason)}</span>`
+      : 'off';
+    let result = '—';
+    if (reconn.last) {
+      result = !reconn.last.after ? '⚠️ No connection ID in onSuccess'
+        : reconn.last.same ? 'Same connection ID ✅'
+        : "⚠️ New connection ID. Aerosync's docs say this should not change.";
+    }
+    el.innerHTML = devRow('Connection ID', `${escapeHtml(shortId(cid))} <button class="mfa-copy" data-copy="${escapeHtml(cid)}" aria-label="Copy connection ID">copy</button>`)
+      + devRow('Aerosync says', real)
+      + devRow('Simulated', sim)
+      + devRow('Result', escapeHtml(result));
+  }
+
+  function addRcTimeline(text, cls) {
+    const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    reconn.timeline.push({ t, text, cls });
+    if (reconn.timeline.length > TIMELINE_MAX) reconn.timeline.shift();
+    const ol = document.getElementById('rc-timeline');
+    ol.innerHTML = reconn.timeline.map(e => `<li class="${e.cls || ''}">${e.cls === 'sep' ? '' : `<span class="t">${e.t}</span>`}${escapeHtml(e.text)}</li>`).join('');
+    ol.scrollTop = ol.scrollHeight;
+  }
+
+  function renderReconnectAll() {
+    renderConnectionView();
+    if (reconn.sim && !reconn.busy) setReconnectBanner(RC_REASONS[reconn.sim.reason].banner);
+    else if (!reconn.sim && rcBannerMode !== 'done') setReconnectBanner('hidden');
+    setJobButtonsDisabled(!!jobRun.active);   // also re-renders the reconnect controls
+    renderRcStatus();
+    renderTgSummary();
+  }
+
+  // Tabs: click, or arrow keys / Home / End
+  const TG_TABS = ['tab-mfa', 'tab-rc'];
+  function selectTgTab(id, focus) {
+    TG_TABS.forEach(t => {
+      const tab = document.getElementById(t), on = t === id;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+      document.getElementById(tab.getAttribute('aria-controls')).hidden = !on;
+    });
+    if (focus) document.getElementById(id).focus();
+  }
+  document.querySelectorAll('.tg-tab').forEach(tab => {
+    tab.addEventListener('click', () => selectTgTab(tab.id));
+    tab.addEventListener('keydown', (e) => {
+      const i = TG_TABS.indexOf(tab.id);
+      const next = { ArrowRight: (i + 1) % TG_TABS.length, ArrowLeft: (i - 1 + TG_TABS.length) % TG_TABS.length, Home: 0, End: TG_TABS.length - 1 }[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      selectTgTab(TG_TABS[next], true);
+    });
+  });
+  document.getElementById('rc-sim').addEventListener('change', (e) => setSimulatedExpiry(e.target.checked));
+  document.getElementById('rc-reason').addEventListener('change', (e) => setSimReason(e.target.value));
+  renderReconnectControls();
 
   // Run buttons and copy buttons in the MFA card (handlers attached here, not inline)
   document.querySelectorAll('.mfa-run-grid .trigger-btn').forEach(btn => {
@@ -1650,6 +2157,7 @@
   async function claimPayout() {
     const btn = document.getElementById('claimBtn');
     const errEl = document.getElementById('claim-error');
+    if (isExpired()) return;   // locked until the bank is reconnected
     btn.disabled = true;
     btn.textContent = 'Processing…';
     errEl.style.display = 'none';
@@ -1666,6 +2174,7 @@
       errEl.style.display  = 'block';
       btn.disabled         = false;
       btn.textContent      = 'Claim Payout →';
+      renderConnectionView();   // relock if the connection expired meanwhile
     }
   }
 
