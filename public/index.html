@@ -954,9 +954,9 @@
         onSuccess: async (event) => {
           const parsed = typeof event === 'string' ? JSON.parse(event) : event;
           logDebug([{ service:'AeroSync', label:'Widget onSuccess payload', request:{ callback:'onSuccess' }, response:{ body: hideSecretFields(parsed) } }]);
-          // Single-account: user_password (observed) or connectionId (documented). Multi-account: accounts[] (docs) or linkedAccounts[].
+          // Same reader as the reconnect flow: connectionId, then user_id, then accounts[0]. Never user_password.
           const first = (parsed.accounts || parsed.linkedAccounts || [])[0] || {};
-          state.connectionId = parsed.user_password || parsed.connectionId || first.connectionId;
+          state.connectionId = readConnectionId(parsed).id;
           state.bankName     = parsed.ClientName || parsed.clientName || first.clientName || 'Your Bank';
           if (!state.connectionId) {
             showMsg('link-msg', 'Linked, but no connectionId in the onSuccess payload — see the debug panel.', 'error');
@@ -1871,8 +1871,8 @@
     }
   }
 
-  // The connection ID from onSuccess. Never user_password: it holds a secret paired with the connection, not its ID.
-  function readReconnectId(p) {
+  // The connection ID from onSuccess, for a link or a reconnect. Never user_password: it holds a secret paired with the connection, not its ID.
+  function readConnectionId(p) {
     if (!p || typeof p !== 'object') return { id: null, field: null };
     const ok = v => typeof v === 'string' && RC_ID_PATTERN.test(v);
     if (ok(p.connectionId)) return { id: p.connectionId, field: 'connectionId' };
@@ -1891,7 +1891,7 @@
     if (!isExpired() || reconn.sim.connectionId !== expectedId) { reconn.busy = false; renderReconnectAll(); return; }   // a new bank was linked meanwhile
     setReconnectBanner('checking');
 
-    const { id, field } = readReconnectId(parsed);
+    const { id, field } = readConnectionId(parsed);
     const same = id === expectedId;
     reconn.last = { before: expectedId, after: id, field, same };
     if (!id) addRcTimeline('onSuccess had no connectionId: the app keeps the saved one');

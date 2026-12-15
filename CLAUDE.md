@@ -56,10 +56,10 @@ Copy `.env.example` to `.env` and fill in sandbox credentials for three services
 
 - **Secrets stay on the server.** The `_debug` logs redact API keys, secrets and API access tokens, and mask widget tokens. Keep it that way for any new route.
 - **The data-job runner lives in the browser** (`runJob`). It runs one job at a time and checks the status every 3 seconds. On `pending_mfa`, it shows a banner, then relaunches the widget with `handleMFA`, `jobId` and `connectionId`. A job waiting on MFA can sit for 5 minutes, far longer than one request should stay open.
+- **One reader for the connection ID** (`readConnectionId`). The link and reconnect flows both read `onSuccess` in this order: `connectionId`, `user_id`, `accounts[0].connectionId`. Neither reads `user_password`, which holds a secret paired with the connection.
 - **The reconnect demo** (the "Reconnect demo" section of the script):
   - The expired connection is simulated in the browser only (`reconn.sim`). Nothing fake goes to the server, and the API log shows only real answers. Sandbox connections never expire.
   - The token, the widget and the status check are real.
-  - The app reads the connection ID from `onSuccess` in this order: `connectionId`, `user_id`, `accounts[0].connectionId`. It never reads `user_password`, which holds a secret paired with the connection.
   - After a reconnect, the app reads `connectionStatus`, clears the simulation, then refreshes the balance and transactions. It retries on AC-112, because Aerosync runs its own data pull right after a reconnect. It does not create a second Dwolla funding source.
   - The simulation and the MFA test lock each other out. Keep it that way.
 - **Widget behavior worth knowing** (Web SDK 2.1.4, observed in sandbox Dec 2026):
