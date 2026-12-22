@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const path    = require('path');
 const fs      = require('fs');
+const crypto  = require('crypto');
 
 const USERS_FILE = path.join(__dirname, 'users.json');
 
@@ -37,6 +38,19 @@ app.use(express.static(path.join(__dirname, 'public')));
 const AEROPAY_BASE  = 'https://staging-api.aeropay.com';
 const AEROSYNC_BASE = 'https://api.sandbox-sync.aero.inc';
 const DWOLLA_BASE   = 'https://api-sandbox.dwolla.com';
+
+// ── Dwolla mock ───────────────────────────────────────────────────────────────
+// Dwolla's sandbox is broken, so by default the app never calls it. Each Dwolla route
+// returns a fake ID in Dwolla's shape, and the debug log marks it MOCK.
+// Set DWOLLA_MOCK=false in .env to call the real Dwolla sandbox again.
+const DWOLLA_MOCK = process.env.DWOLLA_MOCK !== 'false';
+function mockDwolla(debugLog, label, path, reqBody) {
+  const id       = crypto.randomUUID();
+  const location = `${DWOLLA_BASE}/${path}/${id}`;
+  debugLog.push({ service: 'Dwolla', label: `MOCK ${label}`, request: { note: 'Mocked: Dwolla was not called', body: reqBody }, response: { status: 201, body: { location, id } } });
+  return { id, location };
+}
+console.log(DWOLLA_MOCK ? 'Dwolla calls are MOCKED (set DWOLLA_MOCK=false to call the real sandbox)' : 'Dwolla calls go to the real sandbox');
 
 // ── Aeropay token cache ───────────────────────────────────────────────────────
 let aeropayToken = null;
@@ -172,6 +186,10 @@ app.post('/api/user', async (req, res) => {
         return data;
       })(),
       (async () => {
+        if (DWOLLA_MOCK) {
+          const { id, location } = mockDwolla(debugLog, 'POST /customers', 'customers', { firstName, lastName, email });
+          return { customerId: id, location };
+        }
         const token      = await getDwollaToken(debugLog);
         const url        = `${DWOLLA_BASE}/customers`;
         const reqHeaders = dwollaHeaders(token);
@@ -659,8 +677,8 @@ app.delete('/api/aerosync/users/:uuid/connections/:connectionId/transactions', a
 
 // ── Dwolla: get master account funding source ─────────────────────────────────
 app.get('/api/dwolla/master', async (req, res) => {
-  const href     = process.env.DWOLLA_MASTER_FUNDING_SOURCE;
-  const debugLog = [{ service: 'Dwolla', label: 'Master funding source (from env)', request: null, response: { href } }];
+  const href     = DWOLLA_MOCK ? `${DWOLLA_BASE}/funding-sources/mock-master` : process.env.DWOLLA_MASTER_FUNDING_SOURCE;
+  const debugLog = [{ service: 'Dwolla', label: DWOLLA_MOCK ? 'MOCK Master funding source' : 'Master funding source (from env)', request: null, response: { href } }];
   res.json({ href, _debug: debugLog });
 });
 
@@ -668,8 +686,13 @@ app.get('/api/dwolla/master', async (req, res) => {
 app.post('/api/dwolla/funding-source', async (req, res) => {
   try {
     const debugLog   = [];
-    const token      = await getDwollaToken(debugLog);
     const { customerId, routingNumber, accountNumber, bankAccountType, name } = req.body;
+    if (DWOLLA_MOCK) {
+      // Only the last four digits go in the log; the real route never needs to echo the full number.
+      const { id, location } = mockDwolla(debugLog, 'POST /customers/:id/funding-sources', 'funding-sources', { routingNumber, accountNumber: `••••${String(accountNumber || '').slice(-4)}`, bankAccountType, name });
+      return res.json({ fundingSourceId: id, location, _debug: debugLog });
+    }
+    const token      = await getDwollaToken(debugLog);
     const url        = `${DWOLLA_BASE}/customers/${customerId}/funding-sources`;
     const reqHeaders = dwollaHeaders(token);
     const reqBody    = { routingNumber, accountNumber, bankAccountType, name };
@@ -693,8 +716,12 @@ app.post('/api/dwolla/funding-source', async (req, res) => {
 app.post('/api/dwolla/transfer', async (req, res) => {
   try {
     const debugLog   = [];
-    const token      = await getDwollaToken(debugLog);
     const { sourceHref, destinationHref, amount } = req.body;
+    if (DWOLLA_MOCK) {
+      const { id, location } = mockDwolla(debugLog, 'POST /transfers', 'transfers', { _links: { source: { href: sourceHref }, destination: { href: destinationHref } }, amount: { value: amount, currency: 'USD' } });
+      return res.json({ transferId: id, location, _debug: debugLog });
+    }
+    const token      = await getDwollaToken(debugLog);
     const url        = `${DWOLLA_BASE}/transfers`;
     const reqHeaders = dwollaHeaders(token);
     const reqBody    = { _links: { source: { href: sourceHref }, destination: { href: destinationHref } }, amount: { value: amount, currency: 'USD' } };
